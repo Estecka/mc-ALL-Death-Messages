@@ -3,18 +3,19 @@ package tk.estecka.alldeath;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.commands.CommandPermissionLevels;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands.CommandSelection;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.permissions.Permission;
-import net.minecraft.server.permissions.PermissionLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gamerules.GameRule;
@@ -22,12 +23,13 @@ import net.minecraft.world.level.gamerules.GameRules;
 import tk.estecka.alldeath.DeathRules.MobCategory;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
-import static com.mojang.brigadier.arguments.BoolArgumentType.bool;
-import static com.mojang.brigadier.arguments.BoolArgumentType.getBool;
-import static com.mojang.brigadier.arguments.StringArgumentType.string;
-import static com.mojang.brigadier.arguments.StringArgumentType.getString;
-import static net.minecraft.commands.Commands.literal;
+import static net.minecraft.commands.arguments.BooleanArgument.bool;
+import static net.minecraft.commands.arguments.BooleanArgument.getBool;
+import static net.minecraft.commands.arguments.StringArgument.string;
+import static net.minecraft.commands.arguments.StringArgument.getString;
 import static net.minecraft.commands.Commands.argument;
+import static net.minecraft.commands.Commands.hasPermission;
+import static net.minecraft.commands.Commands.literal;
 import static net.minecraft.commands.arguments.EntityArgument.entities;
 import static net.minecraft.commands.arguments.EntityArgument.getEntities;
 import static tk.estecka.alldeath.AllDeathMessages.ServersideTranslatable;
@@ -46,7 +48,7 @@ public class Commands
 	}
 
 	static public void RegisterWith(CommandDispatcher<CommandSourceStack> dispatcher, CommandBuildContext registryAccess, CommandSelection env){
-		var root = literal("alldeathmsg").requires(s->s.permissions().hasPermission(new Permission.HasCommandLevel(PermissionLevel.GAMEMASTERS)));
+		var root = literal("alldeathmsg").requires(hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS));
 
 		root.then(literal("test")
 			.then(argument(ENTITY_ARG, entities())
@@ -70,9 +72,9 @@ public class Commands
 
 		root.then(literal("set")
 			.then(argument(RULENAME_ARG, string())
-				.suggests(Commands::RulenameAutofill)
+				.suggests(LegacySuggest(Commands::RulenameAutofill))
 				.then(argument(RULETYPE_ARG, string())
-					.suggests(Commands::RuletypeAutofill)
+					.suggests(LegacySuggest(Commands::RuletypeAutofill))
 					.then(argument(BOOL_ARG, bool())
 						.executes(Commands::SetRule)
 					)	
@@ -83,17 +85,37 @@ public class Commands
 		dispatcher.register(root);
 	}
 
-	static private CompletableFuture<Suggestions> RulenameAutofill(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder){
+
+/******************************************************************************/
+/* # Autofill                                                                 */
+/******************************************************************************/
+
+	private interface LegacySuggestionProvider {
+		CompletableFuture<Suggestions> getSuggestions(CommandContext<?> context, SuggestionsBuilder builder);
+	}
+
+	static private <T>SuggestionProvider<CommandSourceStack> LegacySuggest(LegacySuggestionProvider suggester){
+		return SuggestionProviders.serverOnly((server, context, builder)->{
+			return suggester.getSuggestions(context, builder);
+		});
+	};
+
+	static private CompletableFuture<Suggestions> RulenameAutofill(CommandContext<?> context, SuggestionsBuilder builder){
 		for (var name : DeathRules.nameToRule.keySet())
 			builder.suggest(name);
 		return builder.buildFuture();
 	}
 
-	static private CompletableFuture<Suggestions> RuletypeAutofill(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder){
+	static private CompletableFuture<Suggestions> RuletypeAutofill(CommandContext<?> context, SuggestionsBuilder builder){
 		builder.suggest("kill");
 		builder.suggest("death");
 		return builder.buildFuture();
 	}
+
+
+/******************************************************************************/
+/* # Handlers                                                                 */
+/******************************************************************************/
 
 	static private int	TestEntities(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
 		Collection<? extends Entity> entities = getEntities(context, ENTITY_ARG);
