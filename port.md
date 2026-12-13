@@ -37,3 +37,9 @@ Initial Release
 ## 1.21.11
 - Methods of registering gamerules changed.
 - Permirsions are now overly complicated.
+
+## 26.1
+Mojmapocalypse
+
+## 26.4
+Commandapocalypse

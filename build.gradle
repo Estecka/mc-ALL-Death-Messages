@@ -24,10 +24,12 @@ loom {
 			configName "Client"
 			programArgs "--username"
 			programArgs "Player"
+			vmArg "-ea"
 			runDir "run/client"
 		}
 		server {
 			configName "Server"
+			vmArg "-ea"
 			runDir "run/server"
 		}
 	}
@@ -36,18 +38,23 @@ loom {
 dependencies {
 	// To change the versions see the gradle.properties file
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
-
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	// testImplementation "net.fabricmc:fabric-loader-junit:${project.loader_version}"
 
 	// Fabric API. This is technically optional, but you probably want it anyway.
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 
+// test {
+// 	useJUnitPlatform()
+// }
+
 processResources {
-	inputs.property "version", project.version
+	def version = project.version
+	inputs.property "version", version
 
 	filesMatching("fabric.mod.json") {
-		expand "version": inputs.properties.version
+		expand "version": version
 	}
 }
 
@@ -66,10 +73,11 @@ java {
 }
 
 jar {
-	inputs.property "archivesName", project.base.archivesName
+	def projectName = project.archives_base_name
+	inputs.property "projectName", projectName
 
 	from("LICENSE") {
-		rename { "${it}_${inputs.properties.archivesName}"}
+		rename { "${it}_$projectName"}
 	}
 
 	exclude "**/*.sh"

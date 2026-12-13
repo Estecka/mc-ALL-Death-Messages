@@ -14,7 +14,7 @@
 	"contact": {
 		"homepage": "https://modrinth.com/mod/all-death-messages",
 		"sources": "https://github.com/Estecka/mc-all-death-messages",
-		"issues":  "https://github.com/Estecka/mc-all-death-messages"
+		"issues":  "https://github.com/Estecka/mc-all-death-messages/issues"
 	},
 	"license": "EUPL-1.2",
 
@@ -31,7 +31,7 @@
 	],
 
 	"depends": {
-		"minecraft": "^26",
+		"minecraft": "^26 <26.4",
 		"fabricloader": ">=0.16.12",
 		"fabric-api": "*",
 		"java": ">=25"

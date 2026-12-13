@@ -80,3 +80,5 @@ Forked from 1.6.3
 ### 1.7.1
 - Added translations for rules in the default config file.
 - Added ja_jp language
+### 1.7.2
+- Updated for MC 26.4
